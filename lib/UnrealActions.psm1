@@ -1462,8 +1462,7 @@ function Test-PluginPackage
 
 	# Layout ----------------------------------------------------------------------------------
 
-	# Fab requires Content/ as well. Git keeps no empty folder, so a plugin with no content has none;
-	# New-SourcePackage then writes an empty Content/ into the zip.
+	# No Content/ check: a plugin with no content ships without one, as Fab declines an empty folder.
 	foreach ($Folder in @('Source', 'Config'))
 	{
 		if (-not ($Files | Where-Object { $_.StartsWith("$Folder/") } | Select-Object -First 1))
