@@ -414,7 +414,7 @@ try
 	$Outcome = Test-Fixture $Plugin
 	Check 'docs that FilterPlugin.ini excludes are one error, naming the line instead of asking for /Docs/...' ($Outcome.Errors.Count -eq 1 -and $Outcome.Errors[0].StartsWith('::error file=Docs/Private/Notes.md,title=Fab requirement::Fab buyers would not get Docs/Private/Notes.md: Config/FilterPlugin.ini excludes it with -/Docs/Private/.... Remove that line') -and -not $Outcome.Errors[0].Contains('Add /Docs/')) ($Outcome.Annotations -join "`n")
 
-	# Git keeps no empty folder, so a plugin with no content has no Content/; packaging adds it.
+	# Git keeps no empty folder, so a plugin with no content has no Content/, and that still validates.
 	New-FixturePlugin $Plugin
 	Remove-Item "$Plugin/Content" -Recurse -Force
 	$Outcome = Test-Fixture $Plugin
@@ -493,8 +493,8 @@ try
 		try { $EmptyEntries = @($Archive.Entries | ForEach-Object { $_.FullName }) } finally { $Archive.Dispose() }
 		Expand-PluginZip -ZipPath $EmptyZip -Destination "$Temp/x-empty"
 	}
-	$Expected = @($Entries | ForEach-Object { $_.Replace('Sample/Content/Sample.uasset', 'Sample/Content/') })
-	Check 'a plugin with no content gets an empty Content/ folder in its zip, as Fab requires' ((Same $EmptyEntries $Expected) -and (Test-Path -LiteralPath "$Temp/x-empty/Sample/Content" -PathType Container) -and @($Output | Where-Object { $_ -like '*empty Content/ folder*' }).Count -eq 1) "$($EmptyEntries -join ', ') | $($Output -join ' ')"
+	$Expected = @($Entries | Where-Object { $_ -ne 'Sample/Content/Sample.uasset' })
+	Check 'a plugin with no content gets no Content/ folder in its zip, as Fab declines an empty one' ((Same $EmptyEntries $Expected) -and -not (Test-Path -LiteralPath "$Temp/x-empty/Sample/Content") -and @($EmptyEntries | Where-Object { $_.StartsWith('Sample/Content') }).Count -eq 0) "$($EmptyEntries -join ', ') | $($Output -join ' ')"
 
 	New-TestFile "$Plugin/Config/FilterPlugin.ini" "[FilterPlugin]`n/Extras/...`n-/Extras/Private/...`n"
 	$Unlisted = Get-PluginPackageFiles (Get-PluginDescriptor $Plugin)
